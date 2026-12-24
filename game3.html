@@ -71,6 +71,7 @@
       cursor: grab;
       pointer-events: auto;
       -webkit-user-drag: element;
+      touch-action: none;
       animation: bobbing 2.8s ease-in-out infinite;
       transition: opacity 0.35s ease, transform 0.2s ease, filter 0.2s ease;
     }
@@ -532,6 +533,7 @@
       }
     }
 
+    // Drag & Drop PC
     floatingItems.forEach(item => {
       item.addEventListener('dragstart', e => {
         if (item.classList.contains('cleared')) return;
@@ -575,6 +577,72 @@
         if (selectedItem) handleDropOnBin(selectedItem, bin);
       });
     });
+
+    // Dukungan Sentuh & Geser (Mobile/Tablet)
+    function enableTouchDrag(items, targetSelector, onDrop) {
+      let activeItem = null;
+      let ghost = null;
+      let startX = 0, startY = 0;
+      let moved = false;
+
+      items.forEach(item => {
+        item.addEventListener('pointerdown', e => {
+          if (e.pointerType === 'mouse' || item.classList.contains('cleared')) return;
+          e.preventDefault();
+          activeItem = item;
+          startX = e.clientX;
+          startY = e.clientY;
+          moved = false;
+
+          const rect = item.getBoundingClientRect();
+          ghost = item.cloneNode(true);
+          ghost.style.position = 'fixed';
+          ghost.style.left = rect.left + 'px';
+          ghost.style.top = rect.top + 'px';
+          ghost.style.width = rect.width + 'px';
+          ghost.style.height = rect.height + 'px';
+          ghost.style.opacity = '0.88';
+          ghost.style.zIndex = '9999';
+          ghost.style.pointerEvents = 'none';
+          ghost.style.transition = 'none';
+          ghost.style.animation = 'none';
+          ghost.style.transform = 'scale(1.08)';
+          document.body.appendChild(ghost);
+          item.style.opacity = '0.35';
+        });
+      });
+
+      document.addEventListener('pointermove', e => {
+        if (!activeItem || !ghost) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+
+        ghost.style.left = (e.clientX - ghost.offsetWidth / 2) + 'px';
+        ghost.style.top = (e.clientY - ghost.offsetHeight / 2) + 'px';
+
+        document.querySelectorAll(targetSelector).forEach(t => t.classList.remove('hover'));
+        const elUnder = document.elementFromPoint(e.clientX, e.clientY);
+        const target = elUnder ? elUnder.closest(targetSelector) : null;
+        if (target) target.classList.add('hover');
+      });
+
+      document.addEventListener('pointerup', e => {
+        if (!activeItem || !ghost) return;
+        const elUnder = document.elementFromPoint(e.clientX, e.clientY);
+        const target = elUnder ? elUnder.closest(targetSelector) : null;
+
+        document.querySelectorAll(targetSelector).forEach(t => t.classList.remove('hover'));
+        activeItem.style.opacity = '';
+        ghost.remove();
+
+        if (moved && target) onDrop(activeItem, target);
+        activeItem = null;
+        ghost = null;
+      });
+    }
+
+    enableTouchDrag(floatingItems, '.bin-wrapper', handleDropOnBin);
 
     checkBtn.addEventListener('click', () => {
       winOverlay.classList.add('show');
