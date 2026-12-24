@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game 2: Susun Siklus Air</title>
+  <style>
+    @font-face {
+      font-family: 'Baloo 2';
+      src: url('aset_siklus_air/fonts/Baloo2-700.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Baloo 2';
+      src: url('aset_siklus_air/fonts/Baloo2-800.woff2') format('woff2');
+      font-weight: 800;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Baloo 2', system-ui, sans-serif;
+      background-color: #1f4f75;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .game-stage {
+      position: relative;
+      width: min(100vw, 1280px);
+      aspect-ratio: 16 / 9;
+      background: url('aset_siklus_air/background/background_tepi_sungai.png') center/cover no-repeat;
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      padding: 1.2% 2.6% 1.4% 2.6%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      height: 19%;
+    }
+
+    .title-banner {
+      height: 112%;
+      margin-left: 5%;
+      margin-top: -0.6%;
+      object-fit: contain;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease;
+    }
+
+    .icon-btn:hover { transform: scale(1.08); }
+    .icon-btn:active { transform: scale(0.95); }
+
+    .icon-btn img {
+      height: clamp(36px, 4vw, 52px);
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .main-board {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 2.5%;
+      height: 55%;
+    }
+
+    .panel-kartu {
+      position: relative;
+      width: 47%;
+      height: 100%;
+      background: url('aset_siklus_air/maskot & papan/Papan_pilihan.png') center/100% 100% no-repeat;
+      padding: 10% 5% 4.5% 5%;
+      overflow: hidden;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: repeat(3, 1fr);
+      gap: 10px 14px;
+      height: 100%;
+      width: 100%;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .card-tray {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    .stage-card {
+      width: auto;
+      height: 92%;
+      max-width: 100%;
+      max-height: 78px;
+      object-fit: contain;
+      cursor: grab;
+      transition: transform 0.12s ease, filter 0.12s ease;
+      -webkit-user-drag: element;
+    }
+
+    .stage-card:hover { transform: translateY(-3px) scale(1.03); }
+    .stage-card:active { cursor: grabbing; transform: scale(0.97); }
+    .stage-card.selected { filter: drop-shadow(0 0 10px #ffe047); transform: scale(1.05); }
+
+    .panel-area {
+      position: relative;
+      width: 50.5%;
+      height: 100%;
+      background: url('aset_siklus_air/maskot & papan/papan_siklus_air.png') center/100% 100% no-repeat;
+      padding: 10% 4.5% 4.5% 4.5%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: repeat(3, 1fr);
+      gap: 10px 12px;
+      overflow: hidden;
+    }
+
+    .drop-row {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background-color: rgba(255, 255, 255, 0.58);
+      border: 2.5px dashed rgba(33, 114, 180, 0.55);
+      border-radius: 16px;
+      padding: 4px 8px;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .drop-row.slot-center {
+      grid-column: 1 / -1;
+      width: 50%;
+      justify-self: center;
+    }
+
+    .drop-row.hover { background-color: rgba(255, 244, 179, 0.9); border-color: #f59e0b; transform: scale(1.02); }
+    .drop-row.correct { background-color: rgba(187, 247, 208, 0.92); border: 2.5px solid #16a34a; }
+    .drop-row.wrong { background-color: rgba(254, 202, 202, 0.92); border: 2.5px solid #dc2626; }
+
+    .badge-num {
+      height: 55%;
+      max-height: 36px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .slot-dropzone {
+      flex: 1;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slot-dropzone .stage-card {
+      width: auto;
+      height: 92%;
+      max-width: 100%;
+      max-height: 68px;
+      object-fit: contain;
+    }
+
+    .bottom-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      height: 23%;
+      gap: 1.5%;
+    }
+
+    .mascot {
+      height: 122%;
+      width: auto;
+      object-fit: contain;
+      margin-bottom: -1.2%;
+      margin-left: -1%;
+    }
+
+    .instruction-bubble {
+      width: 58%;
+      height: 74%;
+      object-fit: contain;
+      margin-bottom: 0.6%;
+    }
+
+    .check-area {
+      width: 23%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      height: 100%;
+      padding-bottom: 1%;
+    }
+
+    .check-btn {
+      width: 100%;
+      aspect-ratio: 3.1 / 1;
+      border: none;
+      background-color: transparent;
+      background-image: url('aset_siklus_air/buttons/tombol_periksa_normal.png');
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      cursor: pointer;
+    }
+
+    .check-btn:disabled { background-image: url('aset_siklus_air/buttons/tombol_periksa_disabled.png'); cursor: not-allowed; }
+    .check-btn:not(:disabled):hover { background-image: url('aset_siklus_air/buttons/tombol_periksa_hover.png'); transform: translateY(-2px); }
+    .check-btn:not(:disabled):active { background-image: url('aset_siklus_air/buttons/tombol_periksa_pressed.png'); transform: translateY(1px); }
+
+    .reset-btn {
+      background: #ffffff;
+      color: #164b78;
+      border: 2px solid #164b78;
+      border-radius: 999px;
+      padding: 3px 16px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: clamp(11px, 0.95vw, 14px);
+      cursor: pointer;
+      display: none;
+    }
+    .reset-btn.show { display: inline-block; }
+
+    .feedback-toast {
+      position: absolute;
+      top: 19%;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(18, 52, 86, 0.95);
+      color: #fff;
+      padding: 8px 22px;
+      border-radius: 999px;
+      font-size: clamp(13px, 1.3vw, 18px);
+      font-weight: 700;
+      border: 3px solid #7bd3ff;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 20;
+      white-space: nowrap;
+    }
+    .feedback-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .feedback-toast.success { background: rgba(24, 117, 56, 0.95); border-color: #a3f7b5; }
+    .feedback-toast.error { background: rgba(168, 39, 39, 0.95); border-color: #ffb3b3; }
+
+    .win-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 34, 56, 0.72);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      cursor: pointer;
+    }
+
+    .win-overlay.show { opacity: 1; pointer-events: auto; }
+
+    .win-overlay img {
+      max-width: 72%;
+      max-height: 75%;
+      object-fit: contain;
+      filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.45));
+      animation: popIn 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+
+    .win-hint {
+      margin-top: 10px;
+      color: #fff;
+      font-size: clamp(14px, 1.5vw, 22px);
+      font-weight: 800;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.75); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <audio id="bgm" src="aset_audio/bgm_game.mp3" autoplay loop preload="auto"></audio>
+
+  <main class="game-stage">
+    <header class="top-bar">
+      <img src="aset_siklus_air/ui/judul_game2.png" alt="Game 2: Susun Siklus Air" class="title-banner" />
+      <div class="top-actions">
+        <a href="index.html" class="icon-btn" aria-label="Kembali ke Menu Utama">
+          <img src="asset_game/button_home.png" alt="Home" />
+        </a>
+      </div>
+    </header>
+
+    <div id="feedbackToast" class="feedback-toast" role="status" aria-live="polite"></div>
+
+    <section class="main-board">
+      <div class="panel-kartu">
+        <div class="cards-grid">
+          <div class="card-tray">
+            <img src="aset_siklus_air/cards/pilihan_evaporasi.png" alt="Evaporasi" class="stage-card" draggable="true" id="card-evaporasi" data-id="evaporasi" />
+          </div>
+          <div class="card-tray">
+            <img src="aset_siklus_air/cards/pilihan_infiltrasi.png" alt="Infiltrasi" class="stage-card" draggable="true" id="card-infiltrasi" data-id="infiltrasi" />
+          </div>
+          <div class="card-tray">
+            <img src="aset_siklus_air/cards/pilihan_kondensasi.png" alt="Kondensasi" class="stage-card" draggable="true" id="card-kondensasi" data-id="kondensasi" />
+          </div>
+          <div class="card-tray">
+            <img src="aset_siklus_air/cards/pilihan_presipitasi.png" alt="Presipitasi" class="stage-card" draggable="true" id="card-presipitasi" data-id="presipitasi" />
+          </div>
+          <div class="card-tray">
+            <img src="aset_siklus_air/cards/pilihan_transpirasi.png" alt="Transpirasi" class="stage-card" draggable="true" id="card-transpirasi" data-id="transpirasi" />
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-area">
+        <div class="drop-row" data-expected="evaporasi">
+          <img src="aset_siklus_air/ui/lencana_1.png" alt="1" class="badge-num" />
+          <div class="slot-dropzone"></div>
+        </div>
+        <div class="drop-row" data-expected="transpirasi">
+          <img src="aset_siklus_air/ui/lencana_2.png" alt="2" class="badge-num" />
+          <div class="slot-dropzone"></div>
+        </div>
+        <div class="drop-row" data-expected="kondensasi">
+          <img src="aset_siklus_air/ui/lencana_3.png" alt="3" class="badge-num" />
+          <div class="slot-dropzone"></div>
+        </div>
+        <div class="drop-row" data-expected="presipitasi">
+          <img src="aset_siklus_air/ui/lencana_4.png" alt="4" class="badge-num" />
+          <div class="slot-dropzone"></div>
+        </div>
+        <div class="drop-row slot-center" data-expected="infiltrasi">
+          <img src="aset_siklus_air/ui/lencana_5.png" alt="5" class="badge-num" />
+          <div class="slot-dropzone"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bottom-bar">
+      <img src="aset_siklus_air/maskot & papan/maskot.png" alt="Maskot Tetes Air" class="mascot" />
+      <img src="aset_siklus_air/ui/gelembung_instruksi.png" alt="Seret nama tahap ke petunjuk yang tepat" class="instruction-bubble" />
+      <div class="check-area">
+        <button id="resetBtn" class="reset-btn" type="button">Main Lagi</button>
+        <button id="checkBtn" class="check-btn" type="button" disabled aria-label="Periksa Jawaban"></button>
+      </div>
+    </footer>
+
+    <div id="winOverlay" class="win-overlay" role="button" tabindex="0" aria-label="Jawaban Benar! Klik untuk lanjut ke Game 3">
+      <img src="asset_game/JAWABAN BENAR_asset.png" alt="Jawaban Benar" />
+      <div class="win-hint">Klik di mana saja untuk lanjut ke Game 3 →</div>
+    </div>
+  </main>
+
+  <script>
+    const dropRows = document.querySelectorAll('.drop-row');
+    const dropzones = document.querySelectorAll('.slot-dropzone');
+    const trays = document.querySelectorAll('.card-tray');
+    const allContainers = [...dropzones, ...trays];
+    const cards = document.querySelectorAll('.stage-card');
+    const checkBtn = document.getElementById('checkBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const feedbackToast = document.getElementById('feedbackToast');
+    const winOverlay = document.getElementById('winOverlay');
+
+    let draggedCard = null;
+    let selectedCard = null;
+    let toastTimer = null;
+
+    function showToast(message, type = '') {
+      feedbackToast.textContent = message;
+      feedbackToast.className = `feedback-toast show ${type}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => feedbackToast.classList.remove('show'), 3200);
+    }
+
+    function clearRowStates() {
+      dropRows.forEach(row => row.classList.remove('correct', 'wrong', 'hover'));
+    }
+
+    function updateCheckButton() {
+      const filled = [...dropzones].filter(z => z.children.length > 0).length;
+      checkBtn.disabled = filled !== dropzones.length;
+    }
+
+    function placeOrSwap(card, target) {
+      if (!card || !target) return;
+      const source = card.parentElement;
+      if (source === target) return;
+
+      clearRowStates();
+      const existing = target.querySelector('.stage-card');
+      if (existing) source.appendChild(existing);
+      target.appendChild(card);
+
+      if (selectedCard) {
+        selectedCard.classList.remove('selected');
+        selectedCard = null;
+      }
+      updateCheckButton();
+    }
+
+    cards.forEach(card => {
+      card.addEventListener('dragstart', e => {
+        draggedCard = card;
+        e.dataTransfer.setData('text/plain', card.id);
+      });
+      card.addEventListener('dragend', () => {
+        draggedCard = null;
+        dropRows.forEach(r => r.classList.remove('hover'));
+      });
+      card.addEventListener('click', e => {
+        e.stopPropagation();
+        if (selectedCard === card) {
+          card.classList.remove('selected');
+          selectedCard = null;
+        } else if (selectedCard) {
+          placeOrSwap(selectedCard, card.parentElement);
+        } else {
+          cards.forEach(c => c.classList.remove('selected'));
+          selectedCard = card;
+          card.classList.add('selected');
+        }
+      });
+    });
+
+    allContainers.forEach(container => {
+      const row = container.closest('.drop-row');
+      container.addEventListener('dragover', e => {
+        e.preventDefault();
+        if (row) row.classList.add('hover');
+      });
+      container.addEventListener('dragleave', () => {
+        if (row) row.classList.remove('hover');
+      });
+      container.addEventListener('drop', e => {
+        e.preventDefault();
+        if (row) row.classList.remove('hover');
+        const id = e.dataTransfer.getData('text/plain');
+        const card = draggedCard || document.getElementById(id);
+        placeOrSwap(card, container);
+      });
+      container.addEventListener('click', () => {
+        if (selectedCard) placeOrSwap(selectedCard, container);
+      });
+    });
+
+    checkBtn.addEventListener('click', () => {
+      let correct = 0;
+      dropRows.forEach(row => {
+        row.classList.remove('correct', 'wrong');
+        const card = row.querySelector('.stage-card');
+        if (card && card.dataset.id === row.dataset.expected) {
+          row.classList.add('correct');
+          correct++;
+        } else {
+          row.classList.add('wrong');
+        }
+      });
+
+      resetBtn.classList.add('show');
+      if (correct === dropRows.length) {
+        winOverlay.classList.add('show');
+      } else {
+        showToast(`Ada ${dropRows.length - correct} tahap yang belum tepat. Coba lagi ya!`, 'error');
+      }
+    });
+
+    winOverlay.addEventListener('click', () => {
+      window.location.href = 'game3.html';
+    });
+
+    resetBtn.addEventListener('click', () => {
+      clearRowStates();
+      const order = ['evaporasi', 'infiltrasi', 'kondensasi', 'presipitasi', 'transpirasi'];
+      order.forEach((id, i) => trays[i].appendChild(document.getElementById(`card-${id}`)));
+      resetBtn.classList.remove('show');
+      winOverlay.classList.remove('show');
+      updateCheckButton();
+    });
+
+    // === Musik Latar (Selalu Berjalan Otomatis) ===
+    const bgm = document.getElementById('bgm');
+    bgm.volume = 0.4;
+    function ensureBgmPlaying() {
+      if (bgm.paused) bgm.play().catch(() => {});
+    }
+    ensureBgmPlaying();
+    document.addEventListener('pointerdown', ensureBgmPlaying, { once: true });
+    document.addEventListener('keydown', ensureBgmPlaying, { once: true });
+  </script>
+</body>
+</html>
